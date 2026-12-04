@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cursed-local-ai-apk-\${{ github.ref }}
+  group: cursed-local-ai-apk
   cancel-in-progress: true
 
 jobs:
@@ -56,8 +56,8 @@ jobs:
             --project "$RUNNER_TEMP/llama.cpp/examples/llama.android"
 
       - name: Build arm64 debug APK
-        working-directory: \${{ runner.temp }}/llama.cpp/examples/llama.android
         run: |
+          cd "$RUNNER_TEMP/llama.cpp/examples/llama.android"
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
