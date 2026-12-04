@@ -1,0 +1,128 @@
+name: Train and Evaluate Cursed Local AI
+
+on:
+  push:
+    branches: [feat/local-private-assistant]
+    paths:
+      - "ai-training/**"
+      - ".github/workflows/train-local-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-model-training-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  train-evaluate-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      TOKENIZERS_PARALLELISM: "false"
+      OMP_NUM_THREADS: "4"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: ai-training/requirements.txt
+
+      - name: Install CPU training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3"
+          python -m pip install -r ai-training/requirements.txt
+
+      - name: Validate datasets and Python sources
+        run: |
+          python -m py_compile ai-training/train_lora.py ai-training/evaluate_lora.py ai-training/validate_data.py ai-training/merge_adapter.py
+          python ai-training/validate_data.py
+          python ai-training/test_training_data.py
+
+      - name: Evaluate unmodified baseline
+        run: |
+          python ai-training/evaluate_lora.py \
+            --model Qwen/Qwen3-0.6B \
+            --eval-file ai-training/data/eval.jsonl \
+            --max-new-tokens 96 \
+            --output artifacts/baseline-evaluation.json
+
+      - name: Fine-tune LoRA adapter
+        run: |
+          python ai-training/train_lora.py \
+            --model Qwen/Qwen3-0.6B \
+            --train-file ai-training/data/train.jsonl \
+            --output-dir artifacts/qwen3-local-lora \
+            --epochs 2 \
+            --learning-rate 0.0001 \
+            --rank 8 \
+            --alpha 16 \
+            --dropout 0.05 \
+            --max-seq-length 512 \
+            --batch-size 1 \
+            --gradient-accumulation 4 \
+            --cpu-threads 4
+
+      - name: Evaluate tuned adapter on held-out cases
+        run: |
+          python ai-training/evaluate_lora.py \
+            --model Qwen/Qwen3-0.6B \
+            --adapter artifacts/qwen3-local-lora \
+            --eval-file ai-training/data/eval.jsonl \
+            --max-new-tokens 96 \
+            --output artifacts/tuned-evaluation.json
+
+      - name: Merge trained adapter into base model
+        run: |
+          python ai-training/merge_adapter.py \
+            --model Qwen/Qwen3-0.6B \
+            --adapter artifacts/qwen3-local-lora \
+            --output-dir artifacts/qwen3-merged
+
+      - name: Fetch pinned llama.cpp converter and quantizer
+        run: |
+          git clone --filter=blob:none https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama.cpp"
+          git -C "$RUNNER_TEMP/llama.cpp" checkout c3e91d61a262592ee475a3f8fd4c48253a0e4432
+          python -m pip install -r "$RUNNER_TEMP/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt"
+
+      - name: Convert merged weights and quantize for mobile
+        run: |
+          set -euo pipefail
+          python "$RUNNER_TEMP/llama.cpp/convert_hf_to_gguf.py" \
+            artifacts/qwen3-merged \
+            --outfile artifacts/CursedLocalAI-f16.gguf \
+            --outtype f16
+          cmake -S "$RUNNER_TEMP/llama.cpp" -B "$RUNNER_TEMP/llama.cpp/build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGGML_NATIVE=OFF \
+            -DLLAMA_BUILD_TOOLS=ON \
+            -DLLAMA_BUILD_EXAMPLES=OFF \
+            -DLLAMA_BUILD_TESTS=OFF \
+            -DLLAMA_BUILD_SERVER=OFF
+          cmake --build "$RUNNER_TEMP/llama.cpp/build" --target llama-quantize --parallel 2
+          "$RUNNER_TEMP/llama.cpp/build/bin/llama-quantize" \
+            artifacts/CursedLocalAI-f16.gguf \
+            artifacts/CursedLocalAI-Q4_K_M.gguf \
+            Q4_K_M
+          test -s artifacts/CursedLocalAI-Q4_K_M.gguf
+          ls -lh artifacts/CursedLocalAI-Q4_K_M.gguf
+
+      - name: Upload trained adapter, evaluations, metadata, and GGUF
+        uses: actions/upload-artifact@v6
+        with:
+          name: cursed-local-ai-trained-model
+          path: |
+            artifacts/qwen3-local-lora/
+            artifacts/baseline-evaluation.json
+            artifacts/tuned-evaluation.json
+            artifacts/qwen3-merged/
+            artifacts/CursedLocalAI-Q4_K_M.gguf
+          if-no-files-found: error
+          retention-days: 30
