@@ -6,6 +6,10 @@ on:
     paths:
       - "android-app/**"
       - ".github/workflows/build-local-ai-apk.yml"
+  pull_request:
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-local-ai-apk.yml"
   workflow_dispatch:
 
 permissions:
