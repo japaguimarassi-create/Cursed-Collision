@@ -20,6 +20,20 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 PASS_SCORE = 7.0
+MAX_RETRIES = 2
+MAX_CONCURRENCY = 32
+
+
+async def call_with_retry(function, *args):
+    last_error = None
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            return await asyncio.to_thread(function, *args)
+        except Exception as exc:
+            last_error = exc
+            if attempt < MAX_RETRIES:
+                await asyncio.sleep(0.5 * (2 ** attempt))
+    raise SelectionError(f"Falha após {MAX_RETRIES + 1} tentativas: {str(last_error)[:180]}") from last_error
 
 
 class SelectionError(Exception):
@@ -143,14 +157,18 @@ async def run_generation(config: dict, population: list[dict], task: str,
 
     async def evaluate(agent: dict) -> dict:
         async with semaphore:
-            answer = await asyncio.to_thread(chat_sync, url, config["model"],
-                                             agent["prompt"], agent["temperature"], timeout)
-            judgment = await asyncio.to_thread(score_sync, url, judge_model,
-                                               task, answer, timeout)
             result = dict(agent)
-            result.update({"answer": answer, "score": judgment["score"],
-                           "reasons": judgment["reasons"],
-                           "decision": "PASS" if judgment["score"] >= PASS_SCORE else "ELIMINATE"})
+            try:
+                answer = await call_with_retry(chat_sync, url, config["model"],
+                                               agent["prompt"], agent["temperature"], timeout)
+                judgment = await call_with_retry(score_sync, url, judge_model,
+                                                 task, answer, timeout)
+                result.update({"answer": answer, "score": judgment["score"],
+                               "reasons": judgment["reasons"],
+                               "decision": "PASS" if judgment["score"] >= PASS_SCORE else "ELIMINATE"})
+            except Exception as exc:
+                result.update({"score": None, "reasons": "", "decision": "ERROR",
+                               "error": str(exc)[:300]})
             return result
 
     return await asyncio.gather(*(evaluate(agent) for agent in population))
@@ -193,8 +211,12 @@ async def main_async(args: argparse.Namespace) -> int:
         raise SelectionError("Este modo exige agent_count=250")
     if not 1 <= generations <= 10:
         raise SelectionError("generations deve estar entre 1 e 10")
-    if not 1 <= concurrency <= 250:
-        raise SelectionError("concurrency deve estar entre 1 e 250")
+    if not 1 <= concurrency <= MAX_CONCURRENCY:
+        raise SelectionError(f"concurrency deve estar entre 1 e {MAX_CONCURRENCY}")
+    if not 1 <= timeout <= 600:
+        raise SelectionError("timeout_seconds deve estar entre 1 e 600")
+    if not isinstance(model, str) or not model.strip() or not isinstance(judge_model, str) or not judge_model.strip():
+        raise SelectionError("model e judge_model devem ser nomes não vazios")
 
     task = args.task or config["task"]
     base_prompt = config.get("base_prompt", task)
@@ -208,15 +230,19 @@ async def main_async(args: argparse.Namespace) -> int:
                                        url, judge_model, timeout, concurrency)
         survivors = [result for result in results if result["decision"] == "PASS"]
         eliminated = [result for result in results if result["decision"] == "ELIMINATE"]
+        errors = [result for result in results if result["decision"] == "ERROR"]
         ranked = sorted(survivors, key=lambda result: result["score"], reverse=True)
         history.append({
             "generation": generation,
             "passed": len(survivors),
             "eliminated": len(eliminated),
+            "errors": len(errors),
             "top": [{"agent_id": r["agent_id"], "score": r["score"],
                      "reasons": r["reasons"]} for r in ranked[:10]],
         })
         if generation < generations:
+            if not survivors:
+                break
             population = reproduce(survivors, agent_count, generation + 1, base_prompt)
 
     report = {
@@ -225,11 +251,13 @@ async def main_async(args: argparse.Namespace) -> int:
         "model": model,
         "judge_model": judge_model,
         "pass_threshold": PASS_SCORE,
-        "generations": generations,
+        "generations_requested": generations,
+        "generations_completed": len(history),
         "initial_agent_count": agent_count,
         "history": history,
+        "early_stop": not bool(survivors) and len(history) < generations,
         "privacy": "Default local-loopback only; no weights are downloaded or modified.",
-        "results": {"passed": ranked, "eliminated": eliminated} if generations else {},
+        "results": {"passed": ranked, "eliminated": eliminated, "errors": errors},
         "limitations": [
             "A pontuação é subjetiva de LLM e não constitui prova de qualidade geral.",
             "Isso seleciona prompts/configurações; não treina ou altera os pesos do modelo.",
