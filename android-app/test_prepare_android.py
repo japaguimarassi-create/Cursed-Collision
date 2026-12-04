@@ -21,6 +21,7 @@ class AndroidPreparationTests(unittest.TestCase):
             )
             (root / "app/src/main/AndroidManifest.xml").write_text(
                 '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+                '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
                 '<application android:allowBackup="true" android:dataExtractionRules="@xml/rules" '
                 'android:fullBackupContent="@xml/backup" /></manifest>', encoding="utf-8"
             )
@@ -29,6 +30,8 @@ class AndroidPreparationTests(unittest.TestCase):
             )
             prepare(root)
             manifest = (root / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+            self.assertIn('xmlns:android=', manifest)
+            self.assertIn('android:name="android.permission.POST_NOTIFICATIONS"', manifest)
             self.assertIn('allowBackup="false"', manifest)
             self.assertNotIn("dataExtractionRules", manifest)
             self.assertIn("Cursed Local AI", (root / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8"))
