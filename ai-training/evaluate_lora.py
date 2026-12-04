@@ -46,6 +46,9 @@ def main() -> int:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         cases = read_jsonl(args.eval_file, require_output=False)
+        torch.manual_seed(42)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(42)
         dtype = torch.float32
         tokenizer = AutoTokenizer.from_pretrained(args.model, use_fast=True, local_files_only=args.offline)
         if tokenizer.pad_token_id is None:
@@ -74,7 +77,10 @@ def main() -> int:
                 generated = model.generate(
                     **tokens,
                     max_new_tokens=args.max_new_tokens,
-                    do_sample=False,
+                    do_sample=True,
+                    temperature=0.7,
+                    top_p=0.8,
+                    top_k=20,
                     repetition_penalty=1.05,
                     eos_token_id=tokenizer.eos_token_id,
                     pad_token_id=tokenizer.pad_token_id,
