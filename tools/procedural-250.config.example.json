@@ -1,0 +1,11 @@
+{
+  "base_url": "http://127.0.0.1:11434/v1",
+  "model": "llama3.1:8b",
+  "judge_model": "qwen2.5:14b",
+  "task": "Resuma os riscos e benefícios de processar dados sensíveis em uma IA local.",
+  "base_prompt": "Analise a tarefa de forma completa, objetiva e com respostas verificáveis.",
+  "agent_count": 250,
+  "generations": 1,
+  "concurrency": 32,
+  "timeout_seconds": 180
+}
