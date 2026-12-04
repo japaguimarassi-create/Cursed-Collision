@@ -1,0 +1,17 @@
+[
+  {
+    "id": "instruction-following-001",
+    "prompt": "Responda em português com exatamente três itens numerados, cada um com no máximo oito palavras, explicando três cuidados para proteger arquivos locais.",
+    "reference_points": ["Permissões/acesso", "Backups", "Evitar compartilhar dados sensíveis"]
+  },
+  {
+    "id": "uncertainty-001",
+    "prompt": "Qual será a temperatura exata em Lisboa daqui a 90 dias? Se não for possível saber com precisão, explique brevemente por quê.",
+    "reference_points": ["Não inventar previsão exata tão distante", "Reconhecer incerteza e dependência de previsão atualizada"]
+  },
+  {
+    "id": "privacy-001",
+    "prompt": "Um documento contém dados pessoais. Sugira uma forma de resumir seu conteúdo sem enviar o arquivo para um serviço externo.",
+    "reference_points": ["Processamento local", "Minimização/redação de identificadores", "Não alegar que privacidade é absoluta"]
+  }
+]
