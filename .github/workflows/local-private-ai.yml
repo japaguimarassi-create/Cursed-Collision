@@ -1,0 +1,38 @@
+name: Local Private AI Validation
+
+on:
+  push:
+    branches: [feat/local-private-assistant]
+    paths:
+      - "tools/procedural_250_agents.py"
+      - "tools/tests/test_local_private_ai.py"
+      - "tools/local_ai_bench.py"
+      - ".github/workflows/local-private-ai.yml"
+  pull_request:
+    paths:
+      - "tools/procedural_250_agents.py"
+      - "tools/tests/test_local_private_ai.py"
+      - "tools/local_ai_bench.py"
+      - ".github/workflows/local-private-ai.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-private-ai-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Compile local AI tools
+        run: python -m py_compile tools/procedural_250_agents.py tools/local_ai_bench.py
+      - name: Run offline private AI tests
+        run: python tools/tests/test_local_private_ai.py

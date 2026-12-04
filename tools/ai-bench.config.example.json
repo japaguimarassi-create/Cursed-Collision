@@ -1,0 +1,10 @@
+{
+  "base_url": "http://127.0.0.1:11434/v1",
+  "judge_model": "qwen2.5:14b",
+  "candidates": [
+    {"label": "Candidate A", "model": "llama3.1:8b"},
+    {"label": "Candidate B", "model": "qwen2.5:7b"}
+  ],
+  "concurrency": 4,
+  "timeout_seconds": 180
+}

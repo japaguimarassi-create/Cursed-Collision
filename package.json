@@ -12,7 +12,8 @@
     "server": "node luasmith-v4.js --web 3000",
     "ask": "node luasmith-v4.js",
     "validate": "node luasmith-v4.js --validate",
-    "test": "node --test tests/luasmith-v4.test.js"
+    "test": "node --test tests/luasmith-v4.test.js",
+    "ai:bench": "python3 tools/local_ai_bench.py"
   },
   "dependencies": {},
   "engines": {
