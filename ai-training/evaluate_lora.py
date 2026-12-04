@@ -45,7 +45,7 @@ def main() -> int:
         from peft import PeftModel
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        cases = read_jsonl(args.eval_file)
+        cases = read_jsonl(args.eval_file, require_output=False)
         dtype = torch.float32
         tokenizer = AutoTokenizer.from_pretrained(args.model, use_fast=True, local_files_only=args.offline)
         if tokenizer.pad_token_id is None:
