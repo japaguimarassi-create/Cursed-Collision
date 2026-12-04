@@ -16,7 +16,7 @@ SYSTEM_PROMPT = (
 )
 
 
-def read_jsonl(path: Path) -> list[dict[str, Any]]:
+def read_jsonl(path: Path, require_output: bool = True) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as handle:
         for line_number, line in enumerate(handle, 1):
@@ -30,7 +30,7 @@ def read_jsonl(path: Path) -> list[dict[str, Any]]:
                 raise ValueError(f"{path}:{line_number}: cada linha deve ser um objeto JSON")
             if not isinstance(row.get("instruction"), str) or not row["instruction"].strip():
                 raise ValueError(f"{path}:{line_number}: campo instruction vazio")
-            if not isinstance(row.get("output"), str) or not row["output"].strip():
+            if require_output and (not isinstance(row.get("output"), str) or not row["output"].strip()):
                 raise ValueError(f"{path}:{line_number}: campo output vazio")
             rows.append(row)
     if not rows:
