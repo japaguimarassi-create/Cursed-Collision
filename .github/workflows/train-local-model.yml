@@ -6,6 +6,10 @@ on:
     paths:
       - "ai-training/**"
       - ".github/workflows/train-local-model.yml"
+  pull_request:
+    paths:
+      - "ai-training/**"
+      - ".github/workflows/train-local-model.yml"
   workflow_dispatch:
 
 permissions:
