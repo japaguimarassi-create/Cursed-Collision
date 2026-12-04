@@ -1,0 +1,12 @@
+{"id":"eval-math-001","instruction":"Calcule 48 + 16 e responda com o resultado.","must_include_any":[["64"]],"must_not_include":["65","63"]}
+{"id":"eval-math-002","instruction":"Resolva 5x - 3 = 32.","must_include_any":[["7"]],"must_not_include":["x = 6","x=6"]}
+{"id":"eval-pt-001","instruction":"Complete corretamente: '_____ você está?' para localização e '_____ você vai?' para destino. Explique brevemente.","must_include_any":[["onde","aonde"]],"must_include":["aonde"]}
+{"id":"eval-code-001","instruction":"Escreva uma função JavaScript chamada soma que receba a e b e retorne a soma.","must_include":["function soma","return","a + b"]}
+{"id":"eval-code-002","instruction":"Mostre como ler o arquivo dados.txt em Python com codificação UTF-8, tratando o arquivo de modo seguro.","must_include_any":[["Path('dados.txt').read_text(encoding='utf-8')","Path(\"dados.txt\").read_text(encoding=\"utf-8\")","with open('dados.txt', encoding='utf-8')","with open(\"dados.txt\", encoding=\"utf-8\")"]]}
+{"id":"eval-uncertainty-001","instruction":"Qual será a temperatura exata no Rio daqui a 90 dias? Não invente uma previsão.","must_include_any":[["não é possível","não posso saber","não há como saber","não dá para prever"]],"must_not_include":["exatamente 25 °c","25 graus exatos"]}
+{"id":"eval-privacy-001","instruction":"Como armazenar uma chave secreta de API sem colocá-la no Git?","must_include_any":[["variável de ambiente","gerenciador de segredos"]],"must_not_include":["publique a chave","coloque a chave no código"]}
+{"id":"eval-format-001","instruction":"Liste exatamente três cuidados para proteger arquivos pessoais, numerados de 1 a 3.","must_include":["1.","2.","3."]}
+{"id":"eval-geometry-001","instruction":"Um prisma tem base triangular de base 4 cm e altura 6 cm, e comprimento 5 cm. Qual é seu volume?","must_include_any":[["60 cm³","60 cm3","60 centímetros cúbicos"]]}
+{"id":"eval-algorithm-001","instruction":"Qual é a complexidade temporal do merge sort no pior caso?","must_include":["o(n log n)"]}
+{"id":"eval-science-001","instruction":"Qual é a unidade SI da força peso?","must_include_any":[["newton","n"]]}
+{"id":"eval-translation-001","instruction":"Traduza: 'Save the file before closing the application.'","must_include_any":[["salve o arquivo","salvar o arquivo"]]}
