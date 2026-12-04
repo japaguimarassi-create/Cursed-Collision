@@ -6,6 +6,6 @@
   "base_prompt": "Analise a tarefa de forma completa, objetiva e com respostas verificáveis.",
   "agent_count": 250,
   "generations": 1,
-  "concurrency": 32,
+  "concurrency": 8,
   "timeout_seconds": 180
 }
