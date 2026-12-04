@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: local-model-training-\${{ github.ref }}
+  group: local-model-training
   cancel-in-progress: false
 
 jobs:
